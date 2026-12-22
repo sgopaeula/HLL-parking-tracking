@@ -1,0 +1,19 @@
+{
+  "name": "hll-parking",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "HLL Parking: find who owns the car blocking yours.",
+  "scripts": {
+    "test": "node --test tests/",
+    "dev": "vercel dev",
+    "local": "node dev-server.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0"
+  }
+}

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HLL Parking (preview)</title>
+<style>
+  :root {
+    --blue: #0b3d91; --blue-dark: #082c69; --yellow: #ffc933; --ink: #14213d;
+    --muted: #5b6475; --bg: #eef1f6; --card: #fff; --line: #d9deea;
+    --ok: #1b7f43; --bad: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  .banner { background: var(--yellow); color: #3a2c00; text-align: center; font-size: 13px; padding: 6px 10px; font-weight: 600; }
+  header { background: var(--blue); color: #fff; padding: 14px 16px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; max-width: 760px; margin: 0 auto; }
+  .logo { width: 38px; height: 38px; border-radius: 8px; background: #fff; color: var(--blue); font-weight: 900; font-size: 26px; display: grid; place-items: center; border: 3px solid var(--yellow); }
+  .brand h1 { margin: 0; font-size: 20px; letter-spacing: .3px; }
+  .brand small { display: block; opacity: .8; font-size: 12px; }
+  nav { display: flex; gap: 4px; max-width: 760px; margin: 12px auto 0; }
+  nav button { flex: 1; background: transparent; border: 0; color: #cfdcf7; font: inherit; font-weight: 600; padding: 12px 6px; min-height: 48px; border-bottom: 4px solid transparent; cursor: pointer; }
+  nav button.on { color: #fff; border-bottom-color: var(--yellow); }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  h2 { margin: 4px 0 12px; font-size: 22px; }
+  p.hint { color: var(--muted); margin: 6px 0 14px; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  input, select { width: 100%; font: inherit; padding: 13px 12px; min-height: 48px; border: 2px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  input:focus, select:focus { outline: none; border-color: var(--blue); }
+  .big { font-size: 20px; padding: 16px 14px; min-height: 58px; }
+  .err { color: var(--bad); font-size: 14px; min-height: 18px; margin-top: 4px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-weight: 700; min-height: 48px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--blue); color: #fff; cursor: pointer; text-decoration: none; }
+  .btn.alt { background: #e4e9f5; color: var(--blue-dark); }
+  .btn.warn { background: #fde7e5; color: var(--bad); }
+  .btn.ok { background: #e1f4e8; color: var(--ok); }
+  .btn.small { min-height: 36px; padding: 0 12px; font-size: 14px; }
+  .btn.full { width: 100%; margin-top: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; min-height: 40px; font: inherit; cursor: pointer; }
+  .chip.on { border-color: var(--blue); background: #e7eefb; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); display: inline-block; flex: none; }
+  .results { display: grid; gap: 12px; margin-top: 16px; }
+  .car { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; align-items: center; }
+  .plate { display: inline-block; background: var(--yellow); color: #111; font-weight: 800; font-size: 24px; letter-spacing: 2px; padding: 4px 12px; border-radius: 6px; border: 2px solid #111; font-family: "Arial Black", Arial, sans-serif; }
+  .who { font-size: 18px; font-weight: 700; margin-top: 6px; }
+  .meta { color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  .call { min-height: 56px; font-size: 18px; background: var(--ok); }
+  .empty { text-align: center; color: var(--muted); padding: 28px 10px; }
+  .empty a { color: var(--blue); font-weight: 700; cursor: pointer; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 12px; }
+  .success { text-align: center; padding: 20px 6px; }
+  .success .tick { font-size: 44px; color: var(--ok); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  tr.gone td { opacity: .5; }
+  .tag { font-size: 11px; font-weight: 700; background: #fde7e5; color: var(--bad); padding: 2px 8px; border-radius: 999px; }
+  .rowbtns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .scroll { overflow-x: auto; }
+  .switch { display: flex; align-items: center; gap: 10px; }
+  .switch input { width: 24px; min-height: 24px; height: 24px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 10px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
+  .toast.show { opacity: 1; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 8px 16px 40px; }
+  footer a { color: var(--blue); cursor: pointer; font-weight: 600; }
+  .hidden { display: none !important; }
+  @media (max-width: 480px) { .car { grid-template-columns: 1fr; } .call { width: 100%; } }
+</style>
+</head>
+<body>
+<div class="banner">Preview: sample data only, nothing is saved. Admin passcode in this preview: <b>admin</b> &middot; Shared access code (when switched on): <b>office</b></div>
+<header>
+  <div class="brand">
+    <div class="logo">P</div>
+    <div><h1>HLL Parking</h1><small>Blocked in? Find who to call.</small></div>
+  </div>
+  <nav id="nav">
+    <button data-view="search" class="on">Find a car</button>
+    <button data-view="register">Register</button>
+    <button data-view="remove">Remove mine</button>
+  </nav>
+</header>
+<main id="main"></main>
+<footer>Names and numbers here are visible to anyone with the link. <a id="adminLink">Admin</a></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- sample data (in memory only) ----------
+const COLORS = [
+  ["White","#ffffff"],["Black","#1a1a1a"],["Silver","#c0c4cc"],
+  ["Red","#d32f2f"],["Blue","#1e56c8"],["Green","#2e7d32"],["Yellow","#f2c500"],
+  ["Orange","#ef7d00"],["Brown","#7a4b2a"],["Beige","#d8c8a4"],["Other","#b085f5"]
+];
+const hexOf = c => (COLORS.find(x => x[0].toLowerCase() === String(c).toLowerCase()) || ["", "#b085f5"])[1];
+let nextId = 11;
+const cars = [
+  {id:1, name:"Ahmad",  plate:"SBA1234Z", color:"White",  phone:"91234567", removed:false},
+  {id:2, name:"Priya",  plate:"SKX8821L", color:"Black",  phone:"98765432", removed:false},
+  {id:3, name:"Wei Ming", plate:"SGP5566A", color:"Silver", phone:"81112233", removed:false},
+  {id:4, name:"Sarah",  plate:"SLM2290C", color:"White",  phone:"92223344", removed:false},
+  {id:5, name:"Kumar",  plate:"SJH7743T", color:"Blue",   phone:"96543210", removed:false},
+  {id:6, name:"Mei Ling", plate:"SDT1010Y", color:"Red",  phone:"84445566", removed:false},
+  {id:7, name:"Daniel", plate:"SFE3321K", color:"Brown",  phone:"93334455", removed:false},
+  {id:8, name:"Aisha",  plate:"SNB4567H", color:"Black",  phone:"90001122", removed:false},
+  {id:9, name:"Jun Hao", plate:"SBC9087U", color:"Green", phone:"97778899", removed:false},
+  {id:10, name:"Grace", plate:"SKY6600P", color:"White", phone:"85556677", removed:true}
+];
+const state = { view:"search", q:"", accessOn:false, accessCode:"office", accessOk:false, admin:false, adminShowRemoved:true };
+
+// ---------- helpers ----------
+const normPlate = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, "");
+function parsePhone(s) {
+  let d = String(s).replace(/[\s\-]/g, "");
+  if (d.startsWith("+65")) d = d.slice(3);
+  return /^[89]\d{7}$/.test(d) ? d : null;
+}
+const fmtPhone = p => p.slice(0,4) + " " + p.slice(4);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2200); }
+function search(q) {
+  const np = normPlate(q), qt = q.trim().toLowerCase();
+  if (!np) return [];
+  const hits = cars.filter(c => !c.removed && (c.plate.includes(np) || c.color.toLowerCase().includes(qt)));
+  hits.sort((a, b) => (b.plate === np) - (a.plate === np) || b.id - a.id);
+  return hits.slice(0, 20);
+}
+
+// ---------- screens ----------
+const main = document.getElementById("main");
+function go(view) {
+  state.view = view;
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
+  render();
+  window.scrollTo(0, 0);
+}
+function render() {
+  main.replaceChildren();
+  const v = state.view;
+  if (v === "admin") return renderAdmin();
+  document.getElementById("nav").classList.remove("hidden");
+  if (v === "search") return state.accessOn && !state.accessOk ? renderGate() : renderSearch();
+  if (v === "register") return renderRegister();
+  if (v === "remove") return renderRemove();
+}
+
+function renderGate() {
+  const box = el("div", "box");
+  box.append(el("h2", null, "Office access code"), el("p", "hint", "Ask the office for the code to search for cars."));
+  const i = el("input", "big"); i.placeholder = "Access code"; i.type = "password"; i.autocomplete = "off";
+  const err = el("div", "err");
+  const b = el("button", "btn full", "Enter");
+  b.onclick = () => { if (i.value === state.accessCode) { state.accessOk = true; render(); } else err.textContent = "That code isn't right."; };
+  i.onkeydown = e => { if (e.key === "Enter") b.click(); };
+  box.append(i, err, b); main.append(box);
+}
+
+function renderSearch() {
+  const box = el("div", "box");
+  box.append(el("h2", null, "Who's blocking me?"), el("p", "hint", "Type the plate (or part of it), or a color."));
+  const i = el("input", "big"); i.placeholder = "e.g. SBA 1234 or white"; i.value = state.q; i.autocomplete = "off"; i.autocapitalize = "characters"; i.inputMode = "text";
+  const chips = el("div", "chips");
+  COLORS.slice(0, 11).forEach(([name, hex]) => {
+    const c = el("button", "chip" + (state.q.toLowerCase() === name.toLowerCase() ? " on" : "")); c.type = "button";
+    const d = el("span", "dot"); d.style.background = hex; c.append(d, document.createTextNode(name));
+    c.onclick = () => { state.q = name; i.value = name; showResults(); syncChips(); };
+    chips.append(c);
+  });
+  const syncChips = () => chips.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.textContent.toLowerCase() === state.q.trim().toLowerCase()));
+  const res = el("div", "results");
+  function showResults() {
+    res.replaceChildren();
+    const q = state.q;
+    if (!normPlate(q)) { const e = el("div", "empty", "Start typing to find the owner."); res.append(e); return; }
+    const hits = search(q);
+    if (!hits.length) {
+      const e = el("div", "empty"); e.append(document.createTextNode("No match. Not registered yet? "));
+      const a = el("a", null, "Register a car"); a.onclick = () => go("register"); e.append(a); res.append(e); return;
+    }
+    hits.forEach(c => {
+      const card = el("div", "car"); const left = el("div");
+      left.append(el("span", "plate", c.plate), el("div", "who", c.name));
+      const meta = el("div", "meta"); const d = el("span", "dot"); d.style.background = hexOf(c.color);
+      meta.append(d, document.createTextNode(c.color + " \u00b7 " + fmtPhone(c.phone))); left.append(meta);
+      const call = el("a", "btn call", "\u260E Call"); call.href = "tel:+65" + c.phone;
+      call.onclick = e => { e.preventDefault(); toast("Preview: would dial +65 " + fmtPhone(c.phone)); };
+      card.append(left, call); res.append(card);
+    });
+  }
+  i.oninput = () => { state.q = i.value; showResults(); syncChips(); };
+  box.append(i, chips); main.append(box, res); showResults(); i.focus();
+}
+
+function renderRegister() {
+  const box = el("div", "box");
+  box.append(el("h2", null, "Register my car"), el("p", "hint", "So others can reach you if you block them."));
+  const f = {};
+  function field(key, label, node) { box.append(el("label", null, label), node); const e = el("div", "err"); box.append(e); f[key] = {node, err: e}; }
+  const name = el("input"); name.placeholder = "First name"; name.maxLength = 40; field("name", "First name", name);
+  const plate = el("input"); plate.placeholder = "SBA 1234 Z"; plate.autocapitalize = "characters"; plate.maxLength = 12; field("plate", "Car plate", plate);
+  const color = el("select"); color.append(new Option("Choose a color", ""));
+  COLORS.forEach(([n]) => color.append(new Option(n, n))); field("color", "Car color", color);
+  const other = el("input"); other.placeholder = "Which color?"; other.maxLength = 20; other.classList.add("hidden"); box.append(other);
+  color.onchange = () => other.classList.toggle("hidden", color.value !== "Other");
+  const phone = el("input"); phone.placeholder = "9123 4567"; phone.type = "tel"; phone.inputMode = "tel"; field("phone", "Handphone", phone);
+  box.append(el("p", "note", "Your first name, plate, color and handphone can be seen by anyone with this link."));
+  const b = el("button", "btn full", "Register");
+  b.onclick = () => {
+    const errs = {};
+    const n = name.value.trim();
+    if (!n || n.length > 40 || /^\d+$/.test(n)) errs.name = "Enter your first name (letters, up to 40).";
+    const p = normPlate(plate.value);
+    if (p.length < 2 || p.length > 10) errs.plate = "Enter a valid plate.";
+    else if (cars.some(c => !c.removed && c.plate === p)) errs.plate = "This plate is already registered. Use \"Remove mine\" first if it's yours.";
+    let col = color.value; if (col === "Other") col = other.value.trim().slice(0, 20) || "";
+    if (!col) errs.color = "Choose a color.";
+    const ph = parsePhone(phone.value);
+    if (!ph) errs.phone = "Enter an 8-digit handphone number starting with 8 or 9.";
+    Object.keys(f).forEach(k => f[k].err.textContent = errs[k] || "");
+    if (Object.keys(errs).length) return;
+    cars.push({id: nextId++, name: n, plate: p, color: col, phone: ph, removed: false});
+    main.replaceChildren();
+    const s = el("div", "box success");
+    s.append(el("div", "tick", "\u2714"), el("h2", null, "You're registered"), el("p", "hint", p + " \u00b7 " + col + " \u00b7 " + fmtPhone(ph)));
+    const again = el("button", "btn full", "Find a car"); again.onclick = () => go("search"); s.append(again); main.append(s);
+  };
+  box.append(b); main.append(box);
+}
+
+function renderRemove() {
+  const box = el("div", "box");
+  box.append(el("h2", null, "Remove my car"), el("p", "hint", "Leaving, or sold the car? Type your plate to take it off the list."));
+  const i = el("input", "big"); i.placeholder = "SBA 1234 Z"; i.autocapitalize = "characters";
+  const err = el("div", "err"); const b = el("button", "btn warn full", "Remove my car");
+  b.onclick = () => {
+    const p = normPlate(i.value);
+    const c = cars.find(x => !x.removed && x.plate === p);
+    if (!p) { err.textContent = "Type your plate."; return; }
+    if (!c) { err.textContent = "No active entry for that plate."; return; }
+    if (!confirm("Remove " + c.plate + " (" + c.name + ") from HLL Parking?")) return;
+    c.removed = true; toast(c.plate + " removed"); i.value = ""; err.textContent = "";
+  };
+  box.append(i, err, b, el("p", "note", "Removed entries are hidden, not erased. The admin can restore one if it was a mistake."));
+  main.append(box);
+}
+
+function renderAdmin() {
+  document.getElementById("nav").classList.add("hidden");
+  const top = el("div", "toolbar"); const back = el("button", "btn alt small", "\u2190 Back to app"); back.onclick = () => go("search"); top.append(back);
+  if (!state.admin) {
+    const box = el("div", "box"); box.append(el("h2", null, "Admin"), el("p", "hint", "Enter the admin passcode."));
+    const i = el("input", "big"); i.type = "password"; i.placeholder = "Admin passcode"; const err = el("div", "err");
+    const b = el("button", "btn full", "Log in");
+    b.onclick = () => { if (i.value === "admin") { state.admin = true; render(); } else err.textContent = "Wrong passcode."; };
+    i.onkeydown = e => { if (e.key === "Enter") b.click(); };
+    box.append(i, err, b); main.append(top, box); return;
+  }
+  const out = el("button", "btn alt small", "Log out"); out.onclick = () => { state.admin = false; render(); }; top.append(out);
+  main.append(top);
+
+  const set = el("div", "box"); set.append(el("h2", null, "Settings"));
+  const sw = el("label", "switch"); const cb = el("input"); cb.type = "checkbox"; cb.checked = state.accessOn;
+  sw.append(cb, document.createTextNode("Require a shared access code to search"));
+  const code = el("input"); code.value = state.accessCode; code.placeholder = "Access code (4+ characters)"; code.style.marginTop = "10px";
+  const sv = el("button", "btn small", "Save settings"); sv.style.marginTop = "10px";
+  const serr = el("div", "err");
+  sv.onclick = () => {
+    if (cb.checked && code.value.trim().length < 4) { serr.textContent = "Access code needs 4 or more characters."; return; }
+    serr.textContent = ""; state.accessOn = cb.checked; if (code.value.trim()) state.accessCode = code.value.trim(); state.accessOk = false;
+    toast(state.accessOn ? "Access code is ON" : "Access code is OFF (open link)");
+  };
+  set.append(sw, code, serr, sv, el("p", "note", "Off by default. Anyone with the link can search. Turn on to ask visitors for the office code first."));
+  main.append(set);
+
+  const list = el("div", "box"); list.style.marginTop = "14px";
+  const h = el("div", "toolbar"); h.append(el("h2", null, "All entries (" + cars.length + ")"));
+  const ex = el("button", "btn alt small", "Export CSV"); ex.onclick = () => toast("Preview: would download hll-parking.csv"); h.append(ex);
+  list.append(h);
+  const wrap = el("div", "scroll"); const t = el("table");
+  const hd = el("tr"); ["Plate","Name","Color","Phone","Status",""].forEach(x => hd.append(el("th", null, x))); t.append(hd);
+  cars.slice().sort((a, b) => a.removed - b.removed || b.id - a.id).forEach(c => {
+    const tr = el("tr", c.removed ? "gone" : ""); tr.append(el("td", null, c.plate), el("td", null, c.name), el("td", null, c.color), el("td", null, fmtPhone(c.phone)));
+    const st = el("td"); st.append(c.removed ? el("span", "tag", "Removed") : document.createTextNode("Active")); tr.append(st);
+    const act = el("td"); const rb = el("div", "rowbtns");
+    const ed = el("button", "btn alt small", "Edit"); ed.onclick = () => { const n = prompt("First name:", c.name); if (n && n.trim()) { c.name = n.trim().slice(0, 40); render(); } };
+    rb.append(ed);
+    if (c.removed) { const r = el("button", "btn ok small", "Restore"); r.onclick = () => { if (cars.some(x => !x.removed && x.plate === c.plate)) { toast("Another active entry uses this plate"); return; } c.removed = false; render(); }; rb.append(r); }
+    else { const r = el("button", "btn warn small", "Remove"); r.onclick = () => { c.removed = true; render(); }; rb.append(r); }
+    const dl = el("button", "btn warn small", "Delete forever"); dl.onclick = () => { if (confirm("Permanently delete " + c.plate + "? This can't be undone.")) { cars.splice(cars.indexOf(c), 1); render(); } };
+    rb.append(dl); act.append(rb); tr.append(act); t.append(tr);
+  });
+  wrap.append(t); list.append(wrap); main.append(list);
+}
+
+document.getElementById("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(b.dataset.view); });
+document.getElementById("adminLink").onclick = () => go("admin");
+render();
+</script>
+</body>
+</html>
