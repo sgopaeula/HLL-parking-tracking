@@ -89,7 +89,7 @@ function renderPanel() {
   if (!state.cars.length) list.append(el("div", "empty", "No cars registered yet."));
 
   const wrap = el("div", "scroll"); const t = el("table");
-  const head = el("tr"); ["Plate", "Name", "Color", "Phone", "Status", ""].forEach((x) => head.append(el("th", null, x))); t.append(head);
+  const head = el("tr"); ["Plate", "Name", "Color", "Phone", "Status", "Consented", ""].forEach((x) => head.append(el("th", null, x))); t.append(head);
   state.cars.forEach((c) => t.append(state.editing === c.id ? editRow(c) : viewRow(c)));
   wrap.append(t); if (state.cars.length) list.append(wrap); main.append(list);
 }
@@ -98,7 +98,7 @@ function viewRow(c) {
   const gone = !!c.removedAt;
   const tr = el("tr", gone ? "gone" : "");
   tr.append(el("td", null, c.plate), el("td", null, c.firstName), el("td", null, c.color), el("td", null, fmtPhone(c.phone)));
-  const st = el("td"); st.append(gone ? el("span", "tag", "Removed") : document.createTextNode("Active")); tr.append(st);
+  const st = el("td"); st.append(gone ? el("span", "tag", "Removed") : document.createTextNode("Active")); tr.append(st, el("td", null, fmtConsent(c.consentedAt)));
   const act$ = el("td"); const rb = el("div", "rowbtns");
   const ed = el("button", "btn alt small", "Edit"); ed.onclick = () => { state.editing = c.id; renderPanel(); }; rb.append(ed);
   if (gone) {
@@ -129,7 +129,7 @@ function editRow(c) {
   const other = inp(isStd ? "" : c.color, "90px"); other.placeholder = "Which color?"; other.classList.toggle("hidden", isStd);
   color.onchange = () => other.classList.toggle("hidden", color.value !== "Other");
   const cc = el("td"); cc.append(color, other);
-  tr.replaceChildren(wrapTd(plate), wrapTd(name), cc, wrapTd(phone), el("td", null, c.removedAt ? "Removed" : "Active"));
+  tr.replaceChildren(wrapTd(plate), wrapTd(name), cc, wrapTd(phone), el("td", null, c.removedAt ? "Removed" : "Active"), el("td", null, fmtConsent(c.consentedAt)));
   const act$ = el("td"); const rb = el("div", "rowbtns");
   const save = el("button", "btn small", "Save");
   save.onclick = async () => {
@@ -139,6 +139,11 @@ function editRow(c) {
   const cancel = el("button", "btn alt small", "Cancel"); cancel.onclick = () => { state.editing = null; renderPanel(); };
   rb.append(save, cancel); act$.append(rb); tr.append(act$);
   return tr;
+}
+function fmtConsent(v) {
+  if (!v) return "\u2014";
+  const d = new Date(v);
+  return isNaN(d) ? "\u2014" : d.toLocaleString("en-SG", { dateStyle: "medium", timeStyle: "short" });
 }
 function wrapTd(node) { const td = el("td"); td.append(node); return td; }
 

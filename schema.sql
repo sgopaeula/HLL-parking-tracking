@@ -7,8 +7,12 @@ CREATE TABLE IF NOT EXISTS cars (
   color      TEXT NOT NULL,
   phone      TEXT NOT NULL,           -- 8 digits
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  removed_at TIMESTAMPTZ              -- NULL while the entry is active (soft removal)
+  removed_at TIMESTAMPTZ,             -- NULL while the entry is active (soft removal)
+  consented_at TIMESTAMPTZ            -- when the owner agreed to the PDPA notice
 );
+
+-- Databases created before consent tracking: add the column (the app also does this automatically).
+ALTER TABLE cars ADD COLUMN IF NOT EXISTS consented_at TIMESTAMPTZ;
 
 -- One active entry per plate; a removed plate can be registered again.
 CREATE UNIQUE INDEX IF NOT EXISTS cars_active_plate_idx ON cars (plate) WHERE removed_at IS NULL;

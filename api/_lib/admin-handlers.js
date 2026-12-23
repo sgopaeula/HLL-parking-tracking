@@ -88,8 +88,8 @@ export function createAdminHandlers({ db, env, now = Date.now }) {
     exportCsv: guarded(async (req, res) => {
       if (req.method !== "GET") return send(res, 405, { error: "method_not_allowed" });
       const rows = await db.listAll();
-      const lines = ["id,first_name,plate,color,phone,created_at,removed_at"].concat(
-        rows.map((c) => [c.id, c.firstName, c.plate, c.color, c.phone, c.createdAt, c.removedAt].map(csvCell).join(",")),
+      const lines = ["id,first_name,plate,color,phone,created_at,removed_at,consented_at"].concat(
+        rows.map((c) => [c.id, c.firstName, c.plate, c.color, c.phone, c.createdAt, c.removedAt, c.consentedAt].map(csvCell).join(",")),
       );
       res.statusCode = 200;
       res.setHeader("Content-Type", "text/csv; charset=utf-8");

@@ -90,3 +90,34 @@ test("settings round-trip", async () => {
   await db.setSetting("access_code_enabled", "false");
   assert.equal(await db.getSetting("access_code_enabled"), "false");
 });
+
+test("addCar stores consentedAt (given time, or now by default)", async () => {
+  const { db } = await makeTestDb();
+  const when = new Date("2026-12-23T01:02:03.000Z");
+  await db.addCar(car({ plate: "SBA1" }), when);
+  await db.addCar(car({ plate: "SBA2" }));
+  const all = await db.listAll();
+  const a = all.find((c) => c.plate === "SBA1");
+  const b = all.find((c) => c.plate === "SBA2");
+  assert.equal(new Date(a.consentedAt).toISOString(), when.toISOString());
+  assert.ok(Math.abs(new Date(b.consentedAt).getTime() - Date.now()) < 5000);
+});
+
+test("an existing database without consented_at is upgraded automatically", async () => {
+  const { PGlite } = await import("@electric-sql/pglite");
+  const { createDb } = await import("../api/_lib/db.js");
+  const pg = new PGlite();
+  await pg.exec(`
+    CREATE TABLE cars (id SERIAL PRIMARY KEY, first_name TEXT NOT NULL, plate TEXT NOT NULL, color TEXT NOT NULL,
+      phone TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), removed_at TIMESTAMPTZ);
+    CREATE UNIQUE INDEX cars_active_plate_idx ON cars (plate) WHERE removed_at IS NULL;
+    CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    INSERT INTO cars (first_name, plate, color, phone) VALUES ('Old', 'OLD1', 'Red', '91110000');`);
+  const db = createDb(async (t, p = []) => (await pg.query(t, p)).rows);
+  const before = await db.listAll(); // first call must upgrade, not crash
+  assert.equal(before[0].consentedAt, null);
+  await db.addCar(car({ plate: "NEW1" }));
+  const after = await db.listAll();
+  assert.equal(after.find((c) => c.plate === "NEW1").consentedAt !== null, true);
+  assert.equal((await createDb(async (t, p = []) => (await pg.query(t, p)).rows).listAll()).length, 2); // re-running is harmless
+});

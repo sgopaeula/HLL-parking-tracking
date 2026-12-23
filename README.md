@@ -49,3 +49,4 @@ Open http://localhost:3000 (admin at http://localhost:3000/admin, passcode `admi
 - A car owner removes their own entry by typing the plate. Plates are not secret, so anyone could remove someone else's entry; removal only hides it, and the admin can restore it from `/admin`.
 - Attempt limits (10 per 10 minutes per visitor) are kept in server memory, so they are a speed bump, not a hard guarantee.
 - Phone numbers are Singapore handphones (8 digits starting with 8 or 9, optional +65).
+- **PDPA consent:** Register shows a consent popup first. The server refuses a registration unless the page confirms the owner agreed, and stores the date and time in `cars.consented_at`. `/admin` shows it in a "Consented" column (in the viewer's local time) and the CSV export includes it. Older databases get the column added automatically on the first request; running the current `schema.sql` adds it too.

@@ -150,14 +150,16 @@ function renderRegister() {
     // request anyway (nothing is saved), so those clicks go straight through to show the field errors.
     const filled = name.value.trim() && plate.value.trim() && phone.value.trim() && color.value
       && (color.value !== "Other" || other.value.trim());
-    if (filled && !(await askConsent())) return;
+    let agreed = false;
+    if (filled) { agreed = await askConsent(); if (!agreed) return; }
     b.disabled = true;
-    const r = await api("POST", "/api/cars", { firstName: name.value, plate: plate.value, color: color.value, otherColor: other.value, phone: phone.value });
+    const r = await api("POST", "/api/cars", { firstName: name.value, plate: plate.value, color: color.value, otherColor: other.value, phone: phone.value, consent: agreed });
     b.disabled = false;
     if (r.status === 201) return success(r.data.plate, color.value === "Other" ? other.value.trim() : color.value);
     if (r.status === 401) return lockedOut();
     if (r.status === 400 && r.data.errors) { for (const [k, m] of Object.entries(r.data.errors)) if (f[k]) f[k].textContent = m; return; }
     if (r.status === 409) { f.plate.textContent = "This plate is already registered. If it's yours, use \"Remove mine\" first."; return; }
+    if (r.data && r.data.error === "consent_required") { formErr.textContent = "Please agree to the consent notice to register."; return; }
     formErr.textContent = r.status === 429 ? BUSY_MSG : NET_MSG;
   };
   box.append(formErr, b); main.append(box);

@@ -71,8 +71,11 @@ export function createPublicHandlers({ db, env, now = Date.now }) {
       if (!(await gate(req, res))) return;
       const v = validateCar(readBody(req));
       if (!v.ok) return send(res, 400, { error: "invalid", errors: v.errors });
+      // PDPA: the owner must have agreed in the popup; we record when.
+      const b = readBody(req);
+      if (!b || b.consent !== true) return send(res, 400, { error: "consent_required" });
       try {
-        await db.addCar(v.value);
+        await db.addCar(v.value, new Date(now()));
       } catch (e) {
         if (e && e.code === "DUPLICATE_PLATE") return send(res, 409, { error: "plate_taken" });
         throw e;

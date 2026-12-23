@@ -2,7 +2,7 @@
 // in-memory Postgres and production can use Neon. Every statement is parameterized.
 import { normalizePlate, escapeLike } from "./validate.js";
 
-const COLS = "id, first_name, plate, color, phone, created_at, removed_at";
+const COLS = "id, first_name, plate, color, phone, created_at, removed_at, consented_at";
 
 const toCar = (r) => ({
   id: r.id,
@@ -12,6 +12,7 @@ const toCar = (r) => ({
   phone: r.phone,
   createdAt: r.created_at,
   removedAt: r.removed_at,
+  consentedAt: r.consented_at,
 });
 
 // Postgres unique violation (SQLSTATE 23505) -> our own error code.
@@ -25,8 +26,19 @@ function mapError(e) {
 }
 
 export function createDb(query) {
+  // Databases created before consent tracking lack the consented_at column. Add it once per
+  // server instance, before the first statement. Harmless when the column already exists.
+  let upgrade;
+  const ensureSchema = () => (upgrade ??= query(
+    "ALTER TABLE cars ADD COLUMN IF NOT EXISTS consented_at TIMESTAMPTZ", [],
+  ).catch((e) => {
+    upgrade = undefined; // try again on the next request
+    console.error("schema upgrade failed", e);
+  }));
+
   async function run(text, params) {
     try {
+      await ensureSchema();
       return await query(text, params);
     } catch (e) {
       throw mapError(e);
@@ -49,10 +61,11 @@ export function createDb(query) {
       return rows.map(toCar);
     },
 
-    async addCar({ firstName, plate, color, phone }) {
+    // consentedAt: when the owner agreed to the PDPA notice. Only call after they have agreed.
+    async addCar({ firstName, plate, color, phone }, consentedAt = new Date()) {
       const rows = await run(
-        `INSERT INTO cars (first_name, plate, color, phone) VALUES ($1, $2, $3, $4) RETURNING ${COLS}`,
-        [firstName, plate, color, phone],
+        `INSERT INTO cars (first_name, plate, color, phone, consented_at) VALUES ($1, $2, $3, $4, $5) RETURNING ${COLS}`,
+        [firstName, plate, color, phone, consentedAt],
       );
       return toCar(rows[0]);
     },

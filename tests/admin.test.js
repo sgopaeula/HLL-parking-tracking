@@ -118,7 +118,7 @@ test("CSV export neutralizes spreadsheet formulas and quotes commas/quotes", asy
   const r = await call(a.exportCsv, { headers: { cookie }, ip: ip() });
   assert.equal(r.status, 200);
   assert.match(r.headers["Content-Type"], /text\/csv/);
-  assert.ok(r.raw.startsWith("id,first_name,plate,color,phone,created_at,removed_at\n"));
+  assert.ok(r.raw.startsWith("id,first_name,plate,color,phone,created_at,removed_at,consented_at\n"));
   assert.ok(r.raw.includes("'=1+1"));
   assert.ok(r.raw.includes('"Lee, ""JJ"""'));
 });
@@ -147,4 +147,15 @@ test("settings: never echo code/hash; enabling needs 4+ chars; on gates search, 
   // switching back on without retyping the code reuses the saved one
   const again = await call(a.settings, { method: "PUT", body: { accessCodeEnabled: true }, headers: { cookie }, ip: ip() });
   assert.equal(again.status, 200);
+});
+
+test("admin list and CSV include when each entry consented", async () => {
+  const { db, a } = await setup();
+  const { cookie } = await login(a);
+  const when = new Date("2026-12-23T01:02:03.000Z");
+  await db.addCar(car(), when);
+  const list = (await call(a.cars, { headers: { cookie }, ip: ip() })).body.cars;
+  assert.equal(new Date(list[0].consentedAt).toISOString(), when.toISOString());
+  const csv = (await call(a.exportCsv, { headers: { cookie }, ip: ip() })).raw;
+  assert.ok(csv.includes("2026-12-23T01:02:03.000Z"));
 });

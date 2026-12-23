@@ -9,7 +9,7 @@ async function setup() {
   const h = createPublicHandlers({ db, env: ENV, now: () => Date.now() });
   return { db, h };
 }
-const body = (over = {}) => ({ firstName: "Ahmad", plate: "SBA 1234 Z", color: "White", phone: "+65 9123 4567", ...over });
+const body = (over = {}) => ({ firstName: "Ahmad", plate: "SBA 1234 Z", color: "White", phone: "+65 9123 4567", consent: true, ...over });
 let n = 0;
 const ip = () => `10.0.0.${++n}`; // each test gets its own IP so rate limits never collide
 
@@ -144,4 +144,30 @@ test("GET /api/status-style info: access handler GET reports whether a code is r
   await db.setSetting("access_code_enabled", "true");
   await db.setSetting("access_code_hash", hashCode("office"));
   assert.deepEqual((await call(h.access, { method: "GET", ip: ip() })).body, { required: true, ok: false });
+});
+
+test("register without consent is refused and nothing is saved", async () => {
+  const { db, h } = await setup();
+  for (const consent of [undefined, false, "true", 1, null]) {
+    const r = await call(h.register, { method: "POST", body: body({ consent }), ip: ip() });
+    assert.equal(r.status, 400, `consent=${String(consent)}`);
+    assert.equal(r.body.error, "consent_required");
+  }
+  assert.equal((await db.listAll()).length, 0);
+});
+
+test("register with consent stores the consent time (now)", async () => {
+  const { db, h } = await setup();
+  const before = Date.now();
+  assert.equal((await call(h.register, { method: "POST", body: body(), ip: ip() })).status, 201);
+  const [row] = await db.listAll();
+  const at = new Date(row.consentedAt).getTime();
+  assert.ok(at >= before - 1000 && at <= Date.now() + 1000, "consentedAt is about now");
+});
+
+test("field errors are reported before the consent check", async () => {
+  const { h } = await setup();
+  const r = await call(h.register, { method: "POST", body: body({ phone: "1", consent: false }), ip: ip() });
+  assert.equal(r.status, 400);
+  assert.ok(r.body.errors.phone);
 });
