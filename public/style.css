@@ -40,6 +40,9 @@ input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px 
 .who { font-size: 18px; font-weight: 700; margin-top: 6px; }
 .meta { color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
 .call { min-height: 56px; font-size: 18px; background: var(--ok); }
+.actions { display: flex; gap: 8px; }
+.actions .btn { min-height: 56px; font-size: 18px; }
+.wa { background: #25d366; color: #0b2e13; }
 .empty { text-align: center; color: var(--muted); padding: 28px 10px; }
 .empty a { color: var(--blue); font-weight: 700; cursor: pointer; text-decoration: underline; }
 .note { font-size: 13px; color: var(--muted); margin-top: 12px; }
@@ -67,4 +70,4 @@ dialog.consent h2 { margin-top: 0; }
 dialog.consent p { margin: 0 0 12px; }
 .consent-actions { display: flex; gap: 10px; margin-top: 16px; }
 .consent-actions .btn { flex: 1; }
-@media (max-width: 480px) { .car { grid-template-columns: 1fr; } .call { width: 100%; } }
+@media (max-width: 480px) { .car { grid-template-columns: 1fr; } .actions .btn { flex: 1; padding: 0 8px; } }

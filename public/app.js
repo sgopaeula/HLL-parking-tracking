@@ -89,7 +89,14 @@ function renderSearch() {
       meta.append(d, document.createTextNode(`${c.color} \u00b7 ${fmtPhone(c.phone)}`)); left.append(meta);
       const call = el("a", "btn call", "\u260E Call"); call.href = "tel:+65" + c.phone;
       call.setAttribute("aria-label", `Call ${c.firstName} on ${fmtPhone(c.phone)}`);
-      card.append(left, call); res.append(card);
+      // WhatsApp opens a chat with a ready-made message (the sender can edit it before sending).
+      const wa = el("a", "btn wa", "WhatsApp");
+      const msg = `Hi ${c.firstName}, your car ${c.plate} is blocking mine. Could you please move it? Thank you.`;
+      wa.href = "https://wa.me/65" + c.phone + "?text=" + encodeURIComponent(msg);
+      wa.target = "_blank"; wa.rel = "noopener noreferrer";
+      wa.setAttribute("aria-label", `WhatsApp ${c.firstName} on ${fmtPhone(c.phone)}`);
+      const actions = el("div", "actions"); actions.append(call, wa);
+      card.append(left, actions); res.append(card);
     });
   }
 
