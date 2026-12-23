@@ -61,4 +61,10 @@ tr.gone td:last-child { opacity: 1; }
 footer { text-align: center; color: var(--muted); font-size: 13px; padding: 8px 16px 40px; }
 footer a { color: var(--blue); font-weight: 600; }
 .hidden { display: none !important; }
+dialog.consent { border: 0; border-radius: 14px; padding: 20px; width: min(92vw, 440px); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+dialog.consent::backdrop { background: rgba(10, 20, 45, .6); }
+dialog.consent h2 { margin-top: 0; }
+dialog.consent p { margin: 0 0 12px; }
+.consent-actions { display: flex; gap: 10px; margin-top: 16px; }
+.consent-actions .btn { flex: 1; }
 @media (max-width: 480px) { .car { grid-template-columns: 1fr; } .call { width: 100%; } }

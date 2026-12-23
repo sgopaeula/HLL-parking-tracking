@@ -98,6 +98,32 @@ function renderSearch() {
   runSearch(); i.focus();
 }
 
+// PDPA consent popup. Resolves true only when the person taps "I agree"; Cancel, Esc and a tap
+// outside the box all resolve false.
+function askConsent() {
+  return new Promise((resolve) => {
+    const d = el("dialog", "consent");
+    d.setAttribute("aria-labelledby", "consent-title");
+    const h = el("h2", null, "Your consent (PDPA)"); h.id = "consent-title";
+    const p1 = el("p", null, "By tapping \"I agree\", you consent to HLL Parking collecting, using and displaying the personal data you entered: your first name, car plate number, car color and handphone number.");
+    const p2 = el("p", null, "Purpose: so other car owners at the office can contact you when your car is blocking theirs. Your details will be visible to anyone who can open this app.");
+    const p3 = el("p", "note", "You can withdraw your consent at any time with \"Remove mine\" (using your car plate), or by asking the admin.");
+    const row = el("div", "consent-actions");
+    const cancel = el("button", "btn alt", "Cancel"); cancel.type = "button";
+    const agree = el("button", "btn", "I agree"); agree.type = "button";
+    row.append(cancel, agree);
+    d.append(h, p1, p2, p3, row);
+    let agreed = false;
+    agree.onclick = () => { agreed = true; d.close(); };
+    cancel.onclick = () => d.close();
+    d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+    d.addEventListener("close", () => { d.remove(); resolve(agreed); });
+    document.body.append(d);
+    d.showModal();
+    agree.focus();
+  });
+}
+
 function renderRegister() {
   const box = el("div", "box");
   box.append(el("h2", null, "Register my car"), el("p", "hint", "So others can reach you if you block them."));
@@ -120,6 +146,11 @@ function renderRegister() {
   const b = el("button", "btn full", "Register");
   b.onclick = async () => {
     Object.values(f).forEach((e) => (e.textContent = "")); formErr.textContent = "";
+    // Ask for PDPA consent once every field is filled in. If a field is blank the server rejects the
+    // request anyway (nothing is saved), so those clicks go straight through to show the field errors.
+    const filled = name.value.trim() && plate.value.trim() && phone.value.trim() && color.value
+      && (color.value !== "Other" || other.value.trim());
+    if (filled && !(await askConsent())) return;
     b.disabled = true;
     const r = await api("POST", "/api/cars", { firstName: name.value, plate: plate.value, color: color.value, otherColor: other.value, phone: phone.value });
     b.disabled = false;
